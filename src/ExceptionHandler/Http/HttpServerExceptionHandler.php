@@ -16,6 +16,7 @@ use SuperKernel\HttpServer\Exception\HttpException;
 use Throwable;
 
 use function json_encode;
+use function sprintf;
 
 use const JSON_THROW_ON_ERROR;
 
@@ -28,7 +29,8 @@ final class HttpServerExceptionHandler implements HttpExceptionHandlerInterface,
     /** @throws JsonException When the HTTP error message cannot be encoded */
     public function handle(Throwable $throwable, ResponseInterface $response): ResponseInterface
     {
-        $this->stdoutLogger->warning($throwable->getMessage());
+        // The logger adds the method and path of the request from its diagnostic fields.
+        $this->stdoutLogger->warning(sprintf('%d %s', $response->getStatusCode(), $throwable->getMessage()));
 
         return $response
             ->withoutHeader('Content-Length')
