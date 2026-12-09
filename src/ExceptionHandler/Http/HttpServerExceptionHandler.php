@@ -8,7 +8,6 @@ use JsonException;
 use Psr\Http\Message\ResponseInterface;
 use SuperKernel\Attribute\Autowired;
 use SuperKernel\Contract\StdoutLoggerInterface;
-use SuperKernel\HttpMessage\Context\RequestContext;
 use SuperKernel\HttpMessage\Stream\StringStream;
 use SuperKernel\HttpServer\Attribute\HttpExceptionHandler;
 use SuperKernel\HttpServer\Contract\HttpExceptionHandlerInterface;
@@ -30,17 +29,8 @@ final class HttpServerExceptionHandler implements HttpExceptionHandlerInterface,
     /** @throws JsonException When the HTTP error message cannot be encoded */
     public function handle(Throwable $throwable, ResponseInterface $response): ResponseInterface
     {
-        $outcome = sprintf('%d %s', $response->getStatusCode(), $throwable->getMessage());
-        // A request rejected before routing, such as one with an invalid Host, is not in the context yet. The path
-        // leaves out the query string, which may carry credentials.
-        $request = RequestContext::has() ? RequestContext::get() : null;
-
-        $this->stdoutLogger->warning(null === $request ? $outcome : sprintf(
-            '%s: %s %s',
-            $outcome,
-            $request->getMethod(),
-            $request->getUri()->getPath(),
-        ));
+        // The logger adds the method and path of the request from its diagnostic fields.
+        $this->stdoutLogger->warning(sprintf('%d %s', $response->getStatusCode(), $throwable->getMessage()));
 
         return $response
             ->withoutHeader('Content-Length')
