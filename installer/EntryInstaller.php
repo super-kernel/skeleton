@@ -25,43 +25,39 @@ use function sprintf;
  *
  * SKERNEL writes the entry of a project itself when it builds, runs, or packages the project, so a project needs no
  * entry script, and the template creates one only when the developer asks for it; Composer without interaction
- * answers no. Composer runs this class with the PHP that runs Composer, which may be older than the project's, so the
- * class keeps to the syntax of PHP 7.2.
+ * answers no.
  */
-final class EntryInstaller
+final readonly class EntryInstaller
 {
     /** The autoload prefix of the installer in the template's manifest */
-    private const PREFIX = 'SuperKernel\\Skeleton\\';
+    private const string PREFIX = 'SuperKernel\\Skeleton\\';
 
     /** The script that Composer runs after creating the project */
-    private const SCRIPT = 'post-create-project-cmd';
+    private const string SCRIPT = 'post-create-project-cmd';
 
     /** The entry script, relative to the project directory */
-    private const ENTRY = 'bin/bootstrap.php';
-
-    /** The permissions of the entry script, 0755 written in decimal, as PHP 7.2 knows no 0o prefix */
-    private const ENTRY_MODE = 493;
+    private const string ENTRY = 'bin/bootstrap.php';
 
     /** The contents of the entry script */
-    private const ENTRY_CONTENTS = "#!/usr/bin/env php\n"
-        . "<?php\n"
-        . "\n"
-        . "declare(strict_types=1);\n"
-        . "\n"
-        . "use SuperKernel\\Context\\ApplicationContext;\n"
-        . "use SuperKernel\\Contract\\ApplicationInterface;\n"
-        . "\n"
-        . "require dirname(__DIR__) . '/vendor/autoload.php';\n"
-        . "\n"
-        . "// Isolate startup in an immediately invoked static closure; never requires the flow to exit or throw.\n"
-        . "(static fn(): never => ApplicationContext::getContainer()->get(ApplicationInterface::class)->run())();\n";
+    private const string ENTRY_CONTENTS = <<<'PHP'
+        #!/usr/bin/env php
+        <?php
 
-    /** @var string The manifest of the created project */
-    private $manifest;
+        declare(strict_types=1);
 
-    private function __construct(string $manifest)
+        use SuperKernel\Context\ApplicationContext;
+        use SuperKernel\Contract\ApplicationInterface;
+
+        require dirname(__DIR__) . '/vendor/autoload.php';
+
+        // Isolate startup in an immediately invoked static closure; never requires the flow to exit or throw.
+        (static fn(): never => ApplicationContext::getContainer()->get(ApplicationInterface::class)->run())();
+
+        PHP;
+
+    /** @param string $manifest The manifest of the created project */
+    private function __construct(private string $manifest)
     {
-        $this->manifest = $manifest;
     }
 
     /**
@@ -106,7 +102,7 @@ final class EntryInstaller
             throw new RuntimeException(sprintf('Unable to create the directory %s.', $directory));
         }
 
-        if (false === file_put_contents($entry, self::ENTRY_CONTENTS) || !chmod($entry, self::ENTRY_MODE)) {
+        if (false === file_put_contents($entry, self::ENTRY_CONTENTS) || !chmod($entry, 0o755)) {
             throw new RuntimeException(sprintf('Unable to write %s.', $entry));
         }
     }
@@ -128,9 +124,7 @@ final class EntryInstaller
         }
 
         $decoded = JsonFile::parseJson($contents, $this->manifest);
-        $prefixes = isset($decoded['autoload']['psr-4']) && is_array($decoded['autoload']['psr-4'])
-            ? $decoded['autoload']['psr-4']
-            : [];
+        $prefixes = is_array($decoded['autoload']['psr-4'] ?? null) ? $decoded['autoload']['psr-4'] : [];
         $directory = $prefixes[self::PREFIX] ?? null;
         unset($prefixes[self::PREFIX]);
 
@@ -144,13 +138,7 @@ final class EntryInstaller
             throw new RuntimeException(sprintf('Unable to remove the installer from %s.', $this->manifest));
         }
 
-        if (null === $directory) {
-            return;
-        }
-
-        $filesystem = new Filesystem();
-
-        if (!$filesystem->removeDirectory(dirname($this->manifest) . '/' . $directory)) {
+        if (null !== $directory && !new Filesystem()->removeDirectory(dirname($this->manifest) . '/' . $directory)) {
             throw new RuntimeException(sprintf('Unable to remove the installer directory %s.', $directory));
         }
     }
