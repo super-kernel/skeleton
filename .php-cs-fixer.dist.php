@@ -1207,14 +1207,17 @@ $noEmptyPublicConstructorFixer = new readonly class($constructors) implements Fi
     }
 };
 
+// A created project has bin/ only when its bootstrap entry was asked for, and installer/ never, as the installer
+// removes itself.
 $finder = Finder::create()
     ->files()
     ->name('*.php')
-    ->in([
+    ->in(array_filter([
         __DIR__ . '/bin',
+        __DIR__ . '/installer',
         __DIR__ . '/src',
         __DIR__ . '/tests',
-    ])
+    ], is_dir(...)))
     ->append([
         __FILE__,
         __DIR__ . '/.phpstorm.meta.php',
