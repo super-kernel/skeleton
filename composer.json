@@ -53,7 +53,7 @@
     },
     "scripts": {
         "post-create-project-cmd": "SuperKernel\\Skeleton\\EntryInstaller::offer",
-        "format":"@php vendor/bin/php-cs-fixer fix --show-progress=bar --no-ansi",
+        "format": "@php vendor/bin/php-cs-fixer fix --show-progress=bar --no-ansi",
         "format:check": "@php vendor/bin/php-cs-fixer check --show-progress=bar --no-ansi --diff",
         "start": "skernel run swoole:start",
         "test": [
