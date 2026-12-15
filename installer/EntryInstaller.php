@@ -108,7 +108,8 @@ final readonly class EntryInstaller
     }
 
     /**
-     * Removes the script and the autoload prefix from the manifest, then the installer's directory.
+     * Removes the script and the autoload prefix from the manifest, then the installer's directory. The `scripts` key
+     * goes with the script when it holds no other one.
      *
      * Neither is part of the lock's content hash, so the lock stays valid. The autoloader that Composer generated
      * still lists the installer until it is generated again, as every build does; nothing loads it.
@@ -124,12 +125,16 @@ final readonly class EntryInstaller
         }
 
         $decoded = JsonFile::parseJson($contents, $this->manifest);
+        $scripts = is_array($decoded['scripts'] ?? null) ? $decoded['scripts'] : [];
+        unset($scripts[self::SCRIPT]);
         $prefixes = is_array($decoded['autoload']['psr-4'] ?? null) ? $decoded['autoload']['psr-4'] : [];
         $directory = $prefixes[self::PREFIX] ?? null;
         unset($prefixes[self::PREFIX]);
 
         $manipulator = new JsonManipulator($contents);
-        $updated = $manipulator->removeSubNode('scripts', self::SCRIPT)
+        $updated = ([] === $scripts
+                ? $manipulator->removeMainKey('scripts')
+                : $manipulator->removeSubNode('scripts', self::SCRIPT))
             && ([] === $prefixes
                 ? $manipulator->removeSubNode('autoload', 'psr-4')
                 : $manipulator->addSubNode('autoload', 'psr-4', $prefixes));

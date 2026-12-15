@@ -1,0 +1,20 @@
+{
+    "$schema": "https://raw.githubusercontent.com/super-kernel-tools/skernel/main/skernel.schema.json",
+    "commands": {
+        "start": {
+            "steps": "run swoole:start",
+            "watch": true
+        },
+        "test": {
+            "steps": ["build", "exec phpunit"]
+        },
+        "format": {
+            "steps": "exec php-cs-fixer -- fix --show-progress=bar --no-ansi",
+            "description": "Format the code with PHP-CS-Fixer"
+        },
+        "format:check": {
+            "steps": "exec php-cs-fixer -- check --show-progress=bar --no-ansi --diff",
+            "description": "Check the format of the code with PHP-CS-Fixer"
+        }
+    }
+}
